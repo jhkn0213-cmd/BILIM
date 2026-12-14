@@ -1,0 +1,468 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 관리자: 아래 이메일 목록에 있고, 인증 메일을 확인한 계정만 가입자 전체를 볼 수 있습니다.
+    // 관리자를 추가하려면 목록에 이메일을 쉼표로 이어 적고 다시 배포하세요.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['silversil@handong.ac.kr', 'jhkn0213@handong.ac.kr'];
+    }
+
+    // 로그인하고 이메일 인증을 마친 사용자
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // 가입 정보: 본인과 관리자만 읽을 수 있고, 가입할 때 한 번만 만들 수 있습니다.
+    // 본인은 회원 탈퇴할 때 지울 수 있습니다.
+    // 공개 프로필: 이름 옆에 학번을 보여 주기 위한 목록 (로그인한 학우만 읽을 수 있어요)
+    // 본인 계정 정보(users)와 이름·학번이 같아야만 저장할 수 있어요.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'studentId'])
+        && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.name
+        && request.resource.data.studentId == get(/databases/$(database)/documents/users/$(uid)).data.studentId;
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow write: if isAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['studentId', 'name', 'email', 'createdAt'])
+        && request.resource.data.studentId is string
+        && request.resource.data.studentId.matches('^[0-9]{8}$')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 50
+        && request.resource.data.email == request.auth.token.email
+        && request.auth.token.email.matches('.*@handong[.]ac[.]kr');
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // 학번 → 이메일 연결: 로그인할 때 학번으로 이메일을 찾는 데 씁니다.
+    // 문서를 하나씩 조회(get)하는 것만 허용하고 목록 조회(list)는 막습니다.
+    // 문서 ID가 학번이라서 같은 학번으로는 한 번만 만들 수 있습니다.
+    // 본인은 회원 탈퇴할 때 지울 수 있습니다.
+    match /studentEmails/{sid} {
+      allow get: if sid.matches('^[0-9]{8}$');
+      allow list: if false;
+      allow create: if request.auth != null
+        && sid.matches('^[0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['email', 'uid'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.auth.token.email.matches('.*@handong[.]ac[.]kr');
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // ===== 빌려주세요 요청 =====
+    // 요청 글: 이메일 인증을 마친 사용자는 모두 볼 수 있고, 작성자만 수정·삭제합니다.
+    // 상태: open(구하는 중) → matched(제안 수락, 진행 중) → done(거래 완료), 또는 cancelled(취소)
+    match /wants/{wantId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['kind', 'place', 'placeX', 'placeY', 'ownerUid', 'ownerName', 'title', 'description', 'category', 'neededDate', 'returnDate', 'photoCount', 'status', 'lenderUid', 'lenderName', 'createdAt'])
+        && request.resource.data.kind in ['want', 'lend']
+        && request.resource.data.place is string
+        && request.resource.data.place.size() <= 40
+        && request.resource.data.placeX is number && request.resource.data.placeX >= -1 && request.resource.data.placeX <= 100
+        && request.resource.data.placeY is number && request.resource.data.placeY >= -1 && request.resource.data.placeY <= 100
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerName is string
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.category in ['전공책', '전자기기', '생활용품', '의류·잡화', '기타']
+        && request.resource.data.neededDate is string
+        && request.resource.data.neededDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.returnDate is string
+        && (request.resource.data.returnDate == '' || request.resource.data.returnDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+        && request.resource.data.photoCount is int
+        && request.resource.data.photoCount >= 0
+        && request.resource.data.photoCount <= 3
+        && request.resource.data.status == 'open'
+        && request.resource.data.lenderUid == ''
+        && request.resource.data.lenderName == '';
+      // kind: want(빌려주세요, 요청자가 올림) / lend(빌려드려요, 빌려줄 사람이 올림). 예전 글은 kind가 없어 want로 봅니다.
+      // lenderUid/lenderName 칸은 글쓴이의 거래 상대입니다. (want: 빌려주는 사람, lend: 빌리는 사람)
+      // 거래 완료는 빌린 사람이 누릅니다. (want: 글쓴이, lend: 상대)
+      allow update: if signedIn()
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'lenderUid', 'lenderName', 'matchedAt'])
+          && (
+          (resource.data.ownerUid == request.auth.uid && (
+            (resource.data.status == 'open' && request.resource.data.status == 'matched'
+              && request.resource.data.lenderUid != '' && request.resource.data.lenderUid != request.auth.uid
+              && (!('matchedAt' in request.resource.data) || request.resource.data.matchedAt == request.time))
+            || (resource.data.status == 'matched' && request.resource.data.status == 'done'
+              && resource.data.get('kind', 'want') == 'want'
+              && existsAfter(/databases/$(database)/documents/mileageEvents/$(wantId)))
+            || (resource.data.status == 'open' && request.resource.data.status == 'cancelled')))
+          || (resource.data.get('kind', 'want') == 'lend'
+            && resource.data.lenderUid == request.auth.uid
+            && resource.data.status == 'matched' && request.resource.data.status == 'done'
+            && request.resource.data.lenderUid == resource.data.lenderUid
+            && existsAfter(/databases/$(database)/documents/mileageEvents/$(wantId)))
+        )
+          )
+          // 거래 중인 글의 취소는 거래 상대의 동의가 필요합니다.
+          // 글쓴이: 동의 요청('asked') 보내기/거두기('')만 가능. 거래 상대: 동의하면 취소(cancelled), 거절하면 refused.
+          || (resource.data.ownerUid == request.auth.uid
+            && resource.data.status == 'matched' && request.resource.data.status == 'matched'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelAsk'])
+            && request.resource.data.cancelAsk in ['asked', ''])
+          // 회원 탈퇴: 거래 상대(lender)나 글쓴이가 탈퇴하면 이름을 '탈퇴한 계정'으로 바꾸고, 진행 중이던 거래는 취소 처리합니다.
+          || (resource.data.lenderUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'lenderName'])
+            && request.resource.data.lenderName == '탈퇴한 계정'
+            && (request.resource.data.status == resource.data.status
+              || (resource.data.status == 'matched' && request.resource.data.status == 'cancelled'))
+            && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)))
+          || (resource.data.ownerUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ownerName'])
+            && request.resource.data.ownerName == '탈퇴한 계정'
+            && (request.resource.data.status == resource.data.status
+              || (resource.data.status == 'matched' && request.resource.data.status == 'cancelled'))
+            && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)))
+          || (resource.data.lenderUid == request.auth.uid
+            && resource.data.status == 'matched'
+            && resource.data.get('cancelAsk', '') == 'asked'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelAsk'])
+            && ((request.resource.data.status == 'cancelled' && request.resource.data.cancelAsk == 'agreed')
+              || (request.resource.data.status == 'matched' && request.resource.data.cancelAsk == 'refused')))
+          // 끝난 글(거래 완료·취소)의 사진 정리: 글쓴이가 사진 수를 0으로 바꿉니다. (사진 문서는 따로 삭제)
+          || (resource.data.ownerUid == request.auth.uid
+            && resource.data.status in ['done', 'cancelled']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoCount'])
+            && request.resource.data.photoCount == 0)
+          // 글 수정: 올린 사람이 '구하는 중(open)'인 글의 내용만 고칠 수 있습니다.
+          || (resource.data.ownerUid == request.auth.uid
+            && resource.data.status == 'open'
+            && request.resource.data.status == 'open'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'category', 'neededDate', 'returnDate', 'photoCount', 'place', 'placeX', 'placeY'])
+            && request.resource.data.title is string
+            && request.resource.data.title.size() > 0
+            && request.resource.data.title.size() <= 60
+            && request.resource.data.description is string
+            && request.resource.data.description.size() <= 500
+            && request.resource.data.category in ['전공책', '전자기기', '생활용품', '의류·잡화', '기타']
+            && request.resource.data.neededDate is string
+            && request.resource.data.neededDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && request.resource.data.returnDate is string
+            && (request.resource.data.returnDate == '' || request.resource.data.returnDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+            && request.resource.data.photoCount is int
+            && request.resource.data.photoCount >= 0
+            && request.resource.data.photoCount <= 3
+            && request.resource.data.place is string
+            && request.resource.data.place.size() <= 40
+            && request.resource.data.placeX is number && request.resource.data.placeX >= -1 && request.resource.data.placeX <= 100
+            && request.resource.data.placeY is number && request.resource.data.placeY >= -1 && request.resource.data.placeY <= 100)
+        );
+      // 거래 중(matched)인 글은 지울 수 없습니다. (회원 탈퇴로 계정을 지우는 경우만 예외)
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && (resource.data.status != 'matched'
+          || !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)));
+    }
+
+    // 1:1 채팅: 거래가 수락된 두 사람(글쓴이와 그 거래 상대)만 읽고 쓸 수 있습니다.
+    // 메시지는 거래가 '진행 중(matched)'일 때만 보낼 수 있고, 글쓴이만 지울 수 있습니다. (탈퇴하면 보낸 사람 이름만 '탈퇴한 계정'으로 바뀝니다)
+    match /wants/{wantId}/messages/{msgId} {
+      function parentWant() {
+        return get(/databases/$(database)/documents/wants/$(wantId)).data;
+      }
+      function isMember() {
+        return signedIn()
+          && parentWant().lenderUid != ''
+          && (request.auth.uid == parentWant().ownerUid || request.auth.uid == parentWant().lenderUid);
+      }
+      allow read: if isMember();
+      allow create: if isMember()
+        && parentWant().status == 'matched'
+        && request.resource.data.keys().hasOnly(['senderUid', 'senderName', 'text', 'createdAt'])
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.senderName is string
+        && request.resource.data.senderName.size() <= 50
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && parentWant().ownerUid == request.auth.uid;
+      // 보낸 사람이 탈퇴할 때 자기 메시지의 이름만 '탈퇴한 계정'으로 바꿉니다. (내용은 그대로, 많을 수 있어 계정 삭제와 따로 나눠서 처리)
+      allow update: if signedIn() && resource.data.senderUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['senderName'])
+        && request.resource.data.senderName == '탈퇴한 계정';
+    }
+
+    // ===== 거래 전 채팅 (새 방식) =====
+    // 글마다, 글쓴이와 관심 있는 사람 한 명씩 따로 대화방(chats/{글id}_{상대uid})을 엽니다.
+    // 거래가 확정되면 확정된 상대와의 방은 그대로 이어서 쓰고, 다른 사람들의 방은 볼 수만 있게 됩니다.
+    match /chats/{chatId} {
+      function wantOf(id) {
+        return get(/databases/$(database)/documents/wants/$(id)).data;
+      }
+      allow get: if signedIn()
+        && (resource == null || request.auth.uid == resource.data.ownerUid || request.auth.uid == resource.data.applicantUid);
+      allow list: if signedIn()
+        && (request.auth.uid == resource.data.ownerUid || request.auth.uid == resource.data.applicantUid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['wantId', 'ownerUid', 'ownerName', 'applicantUid', 'applicantName', 'title', 'kind', 'createdAt'])
+        && request.resource.data.wantId is string
+        && chatId == request.resource.data.wantId + '_' + request.resource.data.applicantUid
+        && request.resource.data.ownerUid != request.resource.data.applicantUid
+        && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 50
+        && request.resource.data.applicantName is string && request.resource.data.applicantName.size() <= 50
+        && request.resource.data.title is string && request.resource.data.title.size() <= 60
+        && request.resource.data.kind in ['want', 'lend']
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/wants/$(request.resource.data.wantId)).data.ownerUid == request.resource.data.ownerUid
+        && (
+          // 관심 있는 사람이 '구하는 중' 글에 대화를 엽니다
+          (request.auth.uid == request.resource.data.applicantUid
+            && wantOf(request.resource.data.wantId).status == 'open')
+          // 글쓴이가 제안을 수락하면서 대화방을 만듭니다
+          || (request.auth.uid == request.resource.data.ownerUid)
+        );
+      // 탈퇴할 때 내 이름만 '탈퇴한 계정'으로 바꿉니다
+      allow update: if signedIn()
+        && ((request.auth.uid == resource.data.ownerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerName'])
+            && request.resource.data.ownerName == '탈퇴한 계정')
+          || (request.auth.uid == resource.data.applicantUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applicantName'])
+            && request.resource.data.applicantName == '탈퇴한 계정'));
+      allow delete: if signedIn() && request.auth.uid == resource.data.ownerUid;
+
+      function chatDoc() {
+        return get(/databases/$(database)/documents/chats/$(chatId)).data;
+      }
+      function chatMember() {
+        return signedIn() && (request.auth.uid == chatDoc().ownerUid || request.auth.uid == chatDoc().applicantUid);
+      }
+      // 메시지: 글이 '구하는 중'이거나, 이 방의 상대와 거래가 '진행 중'일 때만 보낼 수 있어요.
+      match /messages/{msgId} {
+        allow read: if chatMember();
+        allow create: if chatMember()
+          && (wantOf(chatDoc().wantId).status == 'open'
+            || (wantOf(chatDoc().wantId).status == 'matched' && wantOf(chatDoc().wantId).lenderUid == chatDoc().applicantUid))
+          && request.resource.data.keys().hasOnly(['senderUid', 'senderName', 'text', 'createdAt'])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() <= 50
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && chatDoc().ownerUid == request.auth.uid;
+        allow update: if signedIn() && resource.data.senderUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['senderName'])
+          && request.resource.data.senderName == '탈퇴한 계정';
+      }
+      // '읽음' 표시와 나가기
+      match /seen/{uid} {
+        allow read: if chatMember();
+        allow create, update: if chatMember() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['ms', 'left'])
+          && request.resource.data.ms is number
+          && (!('left' in request.resource.data) || request.resource.data.left == true);
+        allow delete: if signedIn() && chatDoc().ownerUid == request.auth.uid;
+      }
+    }
+
+    // 채팅 읽은 시각(r), 내가 나간 채팅방(left), 읽은 알림(n)과 지운 알림(d): 본인 것만 읽고 쓸 수 있습니다. (글 id → 시각)
+    match /chatReads/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['r', 'left', 'n', 'd'])
+        && (!('d' in request.resource.data) || (request.resource.data.d is map && request.resource.data.d.size() <= 500))
+        && (!('n' in request.resource.data) || (request.resource.data.n is map && request.resource.data.n.size() <= 500))
+        && (!('r' in request.resource.data) || (request.resource.data.r is map && request.resource.data.r.size() <= 500))
+        && (!('left' in request.resource.data) || (request.resource.data.left is map && request.resource.data.left.size() <= 500));
+    }
+
+    // 채팅 '읽음' 표시: 각자 자기 문서(seen/내uid)에 '어디까지 봤는지(서버 시각)'만 저장하고, 두 사람이 서로 읽을 수 있습니다.
+    match /wants/{wantId}/seen/{uid} {
+      function parentWant() {
+        return get(/databases/$(database)/documents/wants/$(wantId)).data;
+      }
+      function isMember() {
+        return signedIn()
+          && parentWant().lenderUid != ''
+          && (request.auth.uid == parentWant().ownerUid || request.auth.uid == parentWant().lenderUid);
+      }
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ms', 'left'])
+        && request.resource.data.ms is number
+        && (!('left' in request.resource.data) || request.resource.data.left == true);
+      allow delete: if signedIn() && parentWant().ownerUid == request.auth.uid;
+    }
+
+    // 요청에 붙인 사진 (줄인 JPEG 글자 데이터 최대 3장). 요청 글과 함께 한 번에 만들어집니다.
+    match /wantPhotos/{wantId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'photos'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.photos is list
+        && request.resource.data.photos.size() >= 1
+        && request.resource.data.photos.size() <= 3
+        && getAfter(/databases/$(database)/documents/wants/$(wantId)).data.ownerUid == request.auth.uid;
+      // 글 수정할 때 사진 바꾸기: 올린 사람만, 사진 1~3장
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'photos'])
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.photos is list
+        && request.resource.data.photos.size() >= 1
+        && request.resource.data.photos.size() <= 3;
+      allow delete: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid);
+    }
+
+    // 빌려드릴게요 제안: 제안한 사람과 요청 작성자만 볼 수 있습니다.
+    match /offers/{offerId} {
+      allow read: if signedIn()
+        && (resource.data.lenderUid == request.auth.uid || resource.data.wantOwnerUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['wantId', 'wantTitle', 'wantKind', 'wantOwnerUid', 'lenderUid', 'lenderName', 'message', 'status', 'createdAt'])
+        && request.resource.data.wantKind in ['want', 'lend']
+        && get(/databases/$(database)/documents/wants/$(request.resource.data.wantId)).data.get('kind', 'want') == request.resource.data.wantKind
+        && request.resource.data.lenderUid == request.auth.uid
+        && request.resource.data.wantOwnerUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 200
+        && get(/databases/$(database)/documents/wants/$(request.resource.data.wantId)).data.ownerUid == request.resource.data.wantOwnerUid
+        && get(/databases/$(database)/documents/wants/$(request.resource.data.wantId)).data.status == 'open';
+      // 요청 작성자: 수락(요청 글이 같이 '진행 중'으로 바뀌어야 함)·거절, 제안한 사람: 대기 중인 제안 철회
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && (
+          (resource.data.wantOwnerUid == request.auth.uid
+            && resource.data.status == 'pending'
+            && (request.resource.data.status == 'declined'
+              || (request.resource.data.status == 'accepted'
+                && getAfter(/databases/$(database)/documents/wants/$(resource.data.wantId)).data.status == 'matched'
+                && getAfter(/databases/$(database)/documents/wants/$(resource.data.wantId)).data.lenderUid == resource.data.lenderUid)))
+          || (resource.data.lenderUid == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'withdrawn')
+        );
+      allow delete: if signedIn()
+        && (resource.data.lenderUid == request.auth.uid || resource.data.wantOwnerUid == request.auth.uid);
+    }
+
+    // 마일리지 적립 기록: 거래가 끝나면 요청자가 빌려준 사람에게 1점을 줍니다.
+    // 문서 ID가 요청 글 ID라서 한 거래에 한 번만 만들 수 있습니다.
+    // 관리자는 points(1~100점) 칸이 있는 지급 기록을 직접 만들 수 있습니다. 점수는 points 합계입니다(없으면 1점).
+    match /mileageEvents/{wantId} {
+      allow read: if signedIn()
+        && (resource.data.lenderUid == request.auth.uid || resource.data.requesterUid == request.auth.uid || isAdmin());
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['lenderUid', 'lenderName', 'requesterUid', 'wantTitle', 'points', 'createdAt'])
+        && request.resource.data.lenderUid is string
+        && request.resource.data.lenderUid.size() > 0
+        && request.resource.data.points is int
+        && request.resource.data.points >= 1
+        && request.resource.data.points <= 100;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['lenderUid', 'lenderName', 'requesterUid', 'wantTitle', 'createdAt'])
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.resource.data.lenderUid != request.auth.uid
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.get('kind', 'want') == 'want'
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.status == 'matched'
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.lenderUid == request.resource.data.lenderUid
+        && getAfter(/databases/$(database)/documents/wants/$(wantId)).data.status == 'done';
+      // 빌려드려요 글: 빌린 사람(글쓴이의 거래 상대)이 완료를 누르면 글쓴이(빌려준 사람)에게 1점
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['lenderUid', 'lenderName', 'requesterUid', 'wantTitle', 'createdAt'])
+        && request.resource.data.requesterUid == request.auth.uid
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.get('kind', 'want') == 'lend'
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.lenderUid == request.auth.uid
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.ownerUid == request.resource.data.lenderUid
+        && get(/databases/$(database)/documents/wants/$(wantId)).data.status == 'matched'
+        && getAfter(/databases/$(database)/documents/wants/$(wantId)).data.status == 'done';
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.lenderUid == request.auth.uid;
+    }
+
+    // 쿠폰 교환 신청: 본인이 신청(30점), 지급 처리는 관리자만 합니다.
+    // 랭킹: 빌려준 횟수. 거래 완료 기록(mileageEvents) 하나당 한 칸씩만 늘릴 수 있어요.
+    // w 지도에 이미 센 거래 번호를 모아 두어서 같은 거래를 두 번 셀 수 없어요. 관리자 지급 점수는 세지 않아요.
+    match /lendRanks/{uid} {
+      function addedOne() {
+        return request.resource.data.keys().hasOnly(['name', 'count', 'w', 'updatedAt'])
+          && request.resource.data.w is map
+          && request.resource.data.count == request.resource.data.w.size()
+          && request.resource.data.updatedAt == request.time;
+      }
+      function eventOk(id) {
+        return exists(/databases/$(database)/documents/mileageEvents/$(id))
+          && get(/databases/$(database)/documents/mileageEvents/$(id)).data.lenderUid == uid
+          && !('points' in get(/databases/$(database)/documents/mileageEvents/$(id)).data)
+          && request.resource.data.name == get(/databases/$(database)/documents/mileageEvents/$(id)).data.lenderName;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && addedOne()
+        && request.resource.data.w.size() == 1
+        && request.resource.data.w[request.resource.data.w.keys()[0]] == true
+        && eventOk(request.resource.data.w.keys()[0]);
+      allow update: if signedIn() && addedOne()
+        && request.resource.data.w.diff(resource.data.w).addedKeys().size() == 1
+        && request.resource.data.w.diff(resource.data.w).removedKeys().size() == 0
+        && request.resource.data.w.diff(resource.data.w).changedKeys().size() == 0
+        && request.resource.data.w[request.resource.data.w.diff(resource.data.w).addedKeys().toList()[0]] == true
+        && eventOk(request.resource.data.w.diff(resource.data.w).addedKeys().toList()[0]);
+      allow write: if isAdmin();
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    match /redemptions/{redemptionId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'studentId', 'name', 'email', 'cost', 'reward', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.cost == 30
+        && request.resource.data.reward is string
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'processedAt'])
+        && request.resource.data.status in ['done', 'rejected'];
+      allow delete: if false;
+    }
+
+    // 탈퇴한 계정 기록: 법적 분쟁에 대비해 탈퇴 후 2주간만 보관합니다.
+    // 본인은 탈퇴할 때 자기 기록을 한 번 만들 수 있고(수정 불가), 읽기·삭제는 관리자만 합니다.
+    // expireAt(삭제 예정 시각)이 15일 안쪽이어야 하며, 이 필드에 Firestore TTL 정책을 걸어 자동 삭제합니다.
+    match /withdrawnUsers/{uid} {
+      allow read, delete: if isAdmin();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['studentId', 'name', 'email', 'joinedAt', 'withdrawnAt', 'expireAt'])
+        && request.resource.data.studentId is string
+        && request.resource.data.studentId.size() <= 8
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 50
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.withdrawnAt == request.time
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt > request.time
+        && request.resource.data.expireAt < request.time + duration.value(15, 'd');
+      allow update: if false;
+    }
+
+    // 그 밖의 모든 문서는 접근 불가
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

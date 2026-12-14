@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BILIM 가입자 관리</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b6b78'/%3E%3Cg%20transform='translate(-32.2%20-18.4)%20scale(0.3)'%20fill='none'%20stroke='white'%20stroke-width='17'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M190%20108%20a16%2016%200%200%201%2032%200'/%3E%3Cpath%20d='M152%20170%20C152%20128%20176%20108%20206%20108%20C236%20108%20262%20128%20262%20170%20L264%20232%20Q264%20247%20249%20247%20L165%20247%20Q150%20247%20150%20232%20Z'/%3E%3Crect%20x='174'%20y='186'%20width='68'%20height='44'%20rx='11'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #eef3f4;
+  --surface: #ffffff;
+  --ink: #12262b;
+  --ink-soft: #4d6268;
+  --line: #d3dfe1;
+  --head: #e4eef0;
+  --accent: #0b6b78;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcefef;
+  --danger: #b3261e;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1a1d; --surface: #14262a; --ink: #e4f0f1; --ink-soft: #9db5ba;
+    --line: #28424a; --head: #1b3136; --accent: #4fc3d0; --accent-ink: #062a30;
+    --accent-soft: #19393f; --danger: #ff8a80; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 22px; margin: 0; }
+.who { font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.login { max-width: 420px; margin: 40px auto 0; display: grid; gap: 14px; }
+.login h2 { margin: 0; font-size: 18px; }
+.field { display: grid; gap: 6px; }
+label { font-size: 13px; font-weight: 500; }
+input[type="text"], input[type="email"], input[type="password"], input[type="search"] {
+  font: inherit; width: 100%; min-width: 0; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink);
+}
+input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn {
+  font: inherit; font-weight: 500; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); padding: 9px 14px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--accent-soft); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.or { margin: 0; text-align: center; color: var(--ink-soft); font-size: 13px; }
+.err { color: var(--danger); font-size: 13px; margin: 0; }
+.err:empty { display: none; }
+.ok-text { color: #1b7a4b; font-size: 13px; margin: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ok-text { color: #6fd9a3; } }
+
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.toolbar .grow { flex: 1; min-width: 180px; }
+.count { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; max-height: 70vh; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--head); font-size: 13px; font-weight: 700; z-index: 1; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--accent-soft); }
+td.num { color: var(--ink-soft); width: 1%; }
+.denied { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; text-align: center; background: var(--bg); }
+.denied[hidden] { display: none; }
+.denied-msg { margin: 0 0 20px; font-size: 22px; font-weight: 700; }
+.denied .btn { text-decoration: none; display: inline-block; }
+.checking { position: fixed; inset: 0; margin: 0; display: grid; place-items: center; background: var(--bg); color: var(--ink-soft); z-index: 40; }
+.checking[hidden] { display: none; }
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.tabs button { font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; color: var(--ink-soft); cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--accent); font-weight: 700; border-bottom-color: var(--accent); }
+.note { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); font-size: 13.5px; }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--accent-soft); }
+.tag.ok { background: #d7f2e0; color: #14532d; }
+.tag.warn { background: #fdecc8; color: #7a4b00; }
+.tag.expired { background: var(--danger); color: #fff; }
+tr.expired td { color: var(--ink-soft); }
+.empty { padding: 32px 16px; text-align: center; color: var(--ink-soft); }
+@keyframes bilim-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#login-card:not([hidden]), #grant-card:not([hidden]), #data-card:not([hidden]), #session:not([hidden]), #wrap:not([hidden]), #denied:not([hidden]), #redeem-badge:not([hidden]), #purge:not([hidden]), #withdrawn-note:not([hidden]), #redeem-note:not([hidden]) { animation: bilim-in .25s ease both; }
+@media (prefers-reduced-motion: reduce) { #login-card, #grant-card, #data-card, #session, #wrap, #denied, #redeem-badge, #purge, #withdrawn-note, #redeem-note { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="denied" class="denied" role="alert" hidden>
+  <div>
+    <p class="denied-msg">관리자 권한이 없습니다.</p>
+    <a class="btn primary" href="./" id="denied-back">BILIM으로 돌아가기</a>
+  </div>
+</div>
+<p id="checking" class="checking" role="status" hidden>확인하는 중…</p>
+<div class="wrap" id="wrap">
+  <header>
+    <h1>BILIM 관리</h1>
+    <div class="toolbar" id="session" hidden>
+      <span class="who" id="who"></span>
+      <button class="btn" type="button" id="logout">로그아웃</button>
+    </div>
+  </header>
+
+  <section class="card login" id="login-card">
+    <h2>관리자 로그인</h2>
+    <p class="err" id="config-warning" hidden>firebase-config.js 에 Firebase 설정값을 먼저 입력해 주세요.</p>
+    <button class="btn primary" type="button" id="google-btn">Google 계정으로 로그인</button>
+    <p class="or">또는 이메일로 로그인</p>
+    <form id="login-form" class="login" style="margin:0;max-width:none" novalidate>
+      <div class="field">
+        <label for="admin-email">이메일</label>
+        <input type="email" id="admin-email" autocomplete="email" placeholder="관리자 이메일" required>
+      </div>
+      <div class="field">
+        <label for="admin-pw">비밀번호</label>
+        <input type="password" id="admin-pw" autocomplete="current-password" placeholder="비밀번호" required>
+      </div>
+      <p class="err" id="login-error" role="alert"></p>
+      <button class="btn primary" type="submit" id="login-btn">로그인</button>
+    </form>
+  </section>
+
+  <section class="card" id="grant-card" hidden>
+    <h2 style="margin:0 0 4px;font-size:17px">마일리지 지급</h2>
+    <p class="note" style="margin-bottom:12px">가입한 학우에게 마일리지를 직접 줍니다. 점수는 한 번에 1~100점까지 줄 수 있고, 지급 내역은 그 학우의 상점 내역에 '+N점'으로 보입니다.</p>
+    <form id="grant-form" class="toolbar" novalidate>
+      <input type="text" id="gr-id" inputmode="numeric" maxlength="8" placeholder="학번 8자리" aria-label="학번" style="max-width:150px">
+      <input type="text" id="gr-pts" inputmode="numeric" value="1" aria-label="점수" style="max-width:90px">
+      <input type="text" id="gr-reason" class="grow" maxlength="60" placeholder="사유 (선택, 예: 이벤트 보상)" aria-label="사유">
+      <button class="btn primary" type="submit" id="grant-btn">지급하기</button>
+    </form>
+    <p class="err" id="grant-msg" role="status" style="margin-top:8px"></p>
+  </section>
+
+  <section class="card" id="data-card" hidden>
+    <div class="tabs" role="tablist" aria-label="목록 종류">
+      <button type="button" role="tab" id="tab-members" aria-selected="true">가입자</button>
+      <button type="button" role="tab" id="tab-withdrawn" aria-selected="false">탈퇴 계정 (약 2주 보관)</button>
+      <button type="button" role="tab" id="tab-redeem" aria-selected="false">쿠폰 교환 신청 <span class="tag" id="redeem-badge" hidden>0</span></button>
+    </div>
+    <p class="note" id="withdrawn-note" hidden>회원이 탈퇴하면 법적 분쟁에 대비해 학번·이름·이메일·가입일을 탈퇴일부터 14일간 이곳에 보관합니다. 기간이 지난 기록은 '만료'로 표시됩니다. 자동으로 지워지지 않으니 아래 '만료된 기록 삭제' 버튼으로 주기적으로(일주일에 한 번 정도) 지워 주세요.</p>
+    <p class="note" id="redeem-note" hidden>학우가 마일리지 30점으로 신청한 쿠폰 교환 목록입니다. 쿠폰을 보낸 뒤 '지급 완료'를, 점수가 맞지 않거나 부정 적립이 의심되면 '반려'를 누르세요. 반려하면 점수가 돌아갑니다. 적립은 '거래 완료'가 눌린 횟수이고, 신청 합계는 반려되지 않은 교환 신청의 합입니다.</p>
+    <div class="toolbar">
+      <input type="search" id="q" class="grow" placeholder="학번, 이름, 이메일로 검색" aria-label="검색">
+      <span class="count" id="count"></span>
+      <button class="btn danger" type="button" id="purge" hidden>만료된 기록 삭제</button>
+      <button class="btn" type="button" id="refresh">새로고침</button>
+      <button class="btn primary" type="button" id="csv">CSV로 저장</button>
+    </div>
+    <p class="err" id="data-error" role="alert"></p>
+    <div class="table-wrap" style="margin-top:14px">
+      <table>
+        <thead id="thead-members">
+          <tr><th>#</th><th>학번</th><th>이름</th><th>이메일</th><th>가입 일시</th></tr>
+        </thead>
+        <thead id="thead-redeem" hidden>
+          <tr><th>#</th><th>신청 일시</th><th>학번</th><th>이름</th><th>이메일</th><th>상품</th><th>적립 / 신청 합계</th><th>상태</th><th>처리</th></tr>
+        </thead>
+        <thead id="thead-withdrawn" hidden>
+          <tr><th>#</th><th>학번</th><th>이름</th><th>이메일</th><th>가입 일시</th><th>탈퇴 일시</th><th>삭제 예정</th><th>상태</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden></div>
+    </div>
+  </section>
+</div>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

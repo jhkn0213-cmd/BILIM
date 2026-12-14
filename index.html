@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BILIM(빌림)</title>
+<script>try{var t=localStorage.getItem("bilim-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6b78">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b6b78'/%3E%3Cg%20transform='translate(-32.2%20-18.4)%20scale(0.3)'%20fill='none'%20stroke='white'%20stroke-width='17'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M190%20108%20a16%2016%200%200%201%2032%200'/%3E%3Cpath%20d='M152%20170%20C152%20128%20176%20108%20206%20108%20C236%20108%20262%20128%20262%20170%20L264%20232%20Q264%20247%20249%20247%20L165%20247%20Q150%20247%20150%20232%20Z'/%3E%3Crect%20x='174'%20y='186'%20width='68'%20height='44'%20rx='11'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Nunito:wght@800&display=swap">
+<style>
+/* Layout: 데스크톱은 좌측 소개 + 우측 폼 카드의 2분할, 폰에서는 한 열로 쌓임 */
+:root {
+  --bg: #eef3f4;
+  --surface: #ffffff;
+  --ink: #12262b;
+  --ink-soft: #4d6268;
+  --line: #d3dfe1;
+  --accent: #0b6b78;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcefef;
+  --danger: #b3261e;
+  --ok: #1b7a4b;
+  --warn: #a15c00;
+  --hero-a: #0b6b78;
+  --hero-b: #1d8f8a;
+  --hero-ink: #ffffff;
+  --tag-want: #8a4b00;
+  --tag-want-bg: #fdeccd;
+  --intro-bg: #0b3a42;
+  --intro-ink: #e6f3f4;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1a1d;
+    --surface: #14262a;
+    --ink: #e4f0f1;
+    --ink-soft: #9db5ba;
+    --line: #28424a;
+    --accent: #4fc3d0;
+    --accent-ink: #062a30;
+    --accent-soft: #19393f;
+    --danger: #ff8a80;
+    --ok: #6fd9a3;
+    --warn: #f0b45a;
+    --hero-a: #0f4f59;
+  --hero-b: #176e6e;
+  --hero-ink: #e8f6f7;
+  --tag-want: #f0b45a;
+  --tag-want-bg: #3a2c12;
+  --intro-bg: #08272d;
+    --intro-ink: #d6ebed;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1a1d;
+  --surface: #14262a;
+  --ink: #e4f0f1;
+  --ink-soft: #9db5ba;
+  --line: #28424a;
+  --accent: #4fc3d0;
+  --accent-ink: #062a30;
+  --accent-soft: #19393f;
+  --danger: #ff8a80;
+  --ok: #6fd9a3;
+  --warn: #f0b45a;
+  --hero-a: #0f4f59;
+  --hero-b: #176e6e;
+  --hero-ink: #e8f6f7;
+  --tag-want: #f0b45a;
+  --tag-want-bg: #3a2c12;
+  --intro-bg: #08272d;
+  --intro-ink: #d6ebed;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px;
+  min-height: 100vh;
+}
+.shell {
+  max-width: 980px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.intro {
+  background: var(--intro-bg);
+  color: var(--intro-ink);
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-width: 0;
+}
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; letter-spacing: 0.02em; }
+.logo svg { flex: none; }
+.logo-ko { font-weight: 400; font-size: 14px; opacity: .75; margin-left: -2px; }
+.art { width: min(100%, 250px); height: auto; margin: 0 auto; color: var(--intro-ink); opacity: .92; flex: none; }
+.intro h1 { font-size: 28px; line-height: 1.35; margin: 0 0 12px; font-weight: 700; text-wrap: balance; }
+.intro p { margin: 0; color: var(--intro-ink); opacity: 0.8; max-width: 34ch; }
+.intro ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 14px; }
+.intro li { display: flex; gap: 10px; align-items: baseline; opacity: 0.9; }
+.intro li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; transform: translateY(-2px); }
+
+.panel { padding: 36px; min-width: 0; }
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 28px;
+}
+.tab {
+  font: inherit;
+  font-weight: 500;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 9px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.tab:hover { color: var(--ink); }
+
+h2.title { font-size: 22px; margin: 0 0 4px; }
+.inline { display: flex; gap: 8px; min-width: 0; }
+.inline input { flex: 1; }
+.btn.small { width: auto; flex: none; white-space: nowrap; padding: 11px 14px; font-size: 14px; }
+.ok-text { color: var(--ok); font-size: 13px; font-weight: 500; margin: 0; }
+.notice.mail { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; border: 1px dashed var(--line); margin-top: 4px; }
+.mail-tag { font-size: 12px; color: var(--ink-soft); }
+.mail .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; letter-spacing: 0.2em; }
+.sub { margin: 0 0 22px; color: var(--ink-soft); font-size: 14px; }
+
+form { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+label, .label { font-size: 13px; font-weight: 500; }
+.input-wrap { position: relative; display: flex; }
+input[type="text"], input[type="email"], input[type="password"] {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+input::placeholder { color: var(--ink-soft); opacity: 0.7; }
+input:focus-visible, button:focus-visible, a:focus-visible, .check input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input[aria-invalid="true"] { border-color: var(--danger); }
+.input-wrap input { padding-right: 64px; }
+.toggle-pw {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  font: inherit; font-size: 12px; font-weight: 500;
+  border: 0; background: transparent; color: var(--accent);
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.toggle-pw:hover { background: var(--accent-soft); }
+.err { color: var(--danger); font-size: 12.5px; min-height: 0; margin: 0; }
+.err:empty { display: none; }
+/* 입력 칸 아래 오류 문구 자리는 미리 비워 두어, 오류가 나타나도 아래 칸이 밀리지 않게 합니다. */
+.field .err { min-height: 20px; line-height: 20px; }
+.field .err:empty { display: block; }
+
+.meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 2px; }
+.meter i { height: 4px; border-radius: 2px; background: var(--line); }
+.meter[data-level="1"] i:nth-child(-n+1) { background: var(--danger); }
+.meter[data-level="2"] i:nth-child(-n+2) { background: var(--warn); }
+.meter[data-level="3"] i:nth-child(-n+3) { background: var(--ok); }
+.meter[data-level="4"] i { background: var(--ok); }
+.meter-text { font-size: 12px; color: var(--ink-soft); margin: 0; }
+
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; font-weight: 400; color: var(--ink-soft); }
+.check input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+
+.btn {
+  font: inherit; font-weight: 700;
+  border: 0; border-radius: 8px;
+  background: var(--accent); color: var(--accent-ink);
+  padding: 12px 16px; cursor: pointer; width: 100%;
+}
+.btn:hover { filter: brightness(1.06); }
+.btn[disabled] { opacity: 0.65; cursor: progress; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.link { font: inherit; font-size: 13px; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+.notice {
+  font-size: 13.5px; padding: 10px 12px; border-radius: 8px;
+  background: var(--accent-soft); color: var(--ink);
+  display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+}
+.notice code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
+.form-error { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--ink); border: 1px solid var(--danger); }
+
+.done { text-align: center; display: grid; gap: 12px; justify-items: center; padding: 12px 0; }
+.done .mark { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; color: var(--accent); }
+.done h2 { margin: 0; font-size: 22px; }
+.done p { margin: 0; color: var(--ink-soft); }
+.fine { margin: 20px 0 0; font-size: 12px; color: var(--ink-soft); }
+
+@media (max-width: 760px) {
+  body { padding-block: 12px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .intro { padding: 24px 20px; gap: 20px; }
+  .intro h1 { font-size: 22px; }
+  .art { width: 120px; }
+  .intro ul { display: none; }
+  .panel { padding: 24px 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .tab, input { transition: background-color .15s, border-color .15s, filter .15s; }
+}
+
+/* ===== 로그인 후 화면 (폰: 아래 메뉴 / 노트북: 왼쪽 메뉴) ===== */
+body.in-home { padding: 0; }
+.home { min-height: 100vh; min-height: 100dvh; background: transparent; color: var(--ink); padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.home-top { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); padding-top: calc(12px + env(safe-area-inset-top, 0px)); background: var(--bg); border-bottom: 1px solid var(--line); }
+.home-top .brand { font-weight: 800; font-size: 20px; letter-spacing: .02em; white-space: nowrap; }
+button.brand { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; font: inherit; transition: opacity .2s ease; text-align: left; }
+button.brand:hover { opacity: .75; }
+button.brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.home-top .brand small { font-weight: 500; font-size: 13px; color: var(--ink-soft); margin-left: 4px; }
+.home-top .who { color: var(--ink-soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.home-body { max-width: 1040px; margin: 0 auto; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); min-width: 0; }
+.home-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.home-nav button { flex: 1; min-width: 0; min-height: 56px; position: relative; background: none; border: 0; padding: 8px 2px; font: inherit; font-size: 13px; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+.home-nav button[aria-selected="true"] { color: var(--accent); font-weight: 700; box-shadow: inset 0 3px 0 var(--accent); }
+.badge { display: inline-block; min-width: 18px; padding: 1px 5px; margin-left: 3px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; line-height: 16px; text-align: center; vertical-align: top; }
+.home h2 { font-size: 20px; margin: 14px 0 4px; }
+.lead { margin: 0 0 12px; color: var(--ink-soft); font-size: 14px; }
+.home .btn, .modal .btn { width: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; font: inherit; font-weight: 500; cursor: pointer; }
+.home .btn.primary, .modal .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.home .btn.danger, .modal .btn.danger { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+.home .btn.small, .modal .btn.small { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.home input, .home select, .modal input[type="text"], .modal input[type="password"], .modal input[type="date"], .modal select, .modal textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.modal textarea { resize: vertical; }
+.toolbar2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.toolbar2 select { width: auto; }
+.pills { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; -webkit-overflow-scrolling: touch; }
+.pill { flex: none; min-height: 40px; padding: 7px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+.card { display: grid; gap: 6px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: left; font: inherit; align-content: start; }
+.card.click { width: 100%; cursor: pointer; }
+.card { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+@media (hover: hover) {
+  .home .card:hover { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+}
+.card.click:focus-visible { background: var(--accent-soft); border-color: var(--accent); }
+.card p { margin: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.card-title { overflow-wrap: anywhere; font-size: 16px; }
+.card-actions, .modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sub-card { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.sub-card p { margin: 0; }
+.sub-name { font-weight: 700; font-size: 14px; }
+.ok-line { color: var(--ok); font-weight: 500; font-size: 14px; }
+.warn-line { color: var(--warn); font-weight: 600; font-size: 13px; margin: 6px 0; }
+.need-line { margin: 4px 0 0; font-weight: 700; color: var(--accent); }
+.clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; color: var(--ink); }
+.muted { color: var(--ink-soft); font-size: 14px; overflow-wrap: anywhere; }
+.small { font-size: 12px; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.empty { color: var(--ink-soft); text-align: left; padding: 32px 8px; grid-column: 1 / -1; }
+.chip { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip.ok { background: #d7f2e0; color: #14532d; } .chip.warn { background: #fdecc8; color: #7a4b00; } .chip.danger { background: #fbd9d9; color: #8a1c1c; } .chip.seek { background: #f8c9c9; color: #9b1c1c; } .chip.muted { background: var(--accent-soft); color: var(--ink-soft); }
+.photos { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 8px 0; }
+.photo { flex: none; scroll-snap-align: start; height: 180px; width: auto; max-width: 100%; border-radius: 10px; border: 1px solid var(--line); object-fit: cover; cursor: zoom-in; background: var(--surface); }
+.photo.big { height: auto; width: 100%; max-height: 70vh; object-fit: contain; cursor: zoom-out; }
+.file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.thumb { position: relative; width: 84px; height: 84px; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.thumb-x { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--danger); color: var(--surface); font-size: 18px; line-height: 1; cursor: pointer; }
+.post-form { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.post-form h3, .post-form p, .post-form .thumbs, .post-form .err { margin: 0; }
+.post-form label, .post-form .two label { margin: 10px 0 0; }
+.post-form .two > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.post-form > .btn, .post-form > .btn + .btn { align-self: flex-start; }
+.post-form .modal-actions { margin-top: 10px; }
+.post-form .thumbs:empty { display: none; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.irow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; text-align: left; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.irow.static { cursor: default; }
+.row-main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.chev { color: var(--ink-soft); font-size: 22px; line-height: 1; }
+.back { margin: 8px 0 0; font-size: 14px; min-height: 32px; }
+.theme-row { flex-wrap: wrap; }
+.seg { display: flex; gap: 6px; }
+.seg button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; min-height: 40px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn-stack { display: grid; gap: 8px; width: 100%; max-width: 360px; margin: 0 auto; }
+#btn-delete-account { transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
+.home #btn-delete-account:hover, .home #btn-delete-account:focus-visible { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.home .btn-stack .btn { display: flex; width: 100%; }
+.info { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: 8px 0 16px; }
+.info div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.info div + div { border-top: 1px solid var(--line); }
+.info dt { color: var(--ink-soft); } .info dd { margin: 0; overflow-wrap: anywhere; text-align: right; }
+.bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.22); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: #7fe3ee; border-radius: 999px; transition: width .3s; }
+.reward { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.hist { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.hist-main { display: grid; gap: 2px; min-width: 0; }
+.modal { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); padding: 20px; width: min(480px, calc(100vw - 32px)); max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+.modal::backdrop { background: rgba(0,0,0,.5); }
+.modal h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.modal label { display: block; margin: 12px 0 4px; font-size: 14px; font-weight: 500; }
+.modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.modal .err { color: var(--danger); font-size: 13px; min-height: 18px; margin: 6px 0 0; }
+.modal.wide { width: min(560px, calc(100vw - 32px)); }
+.terms h3 { margin: 20px 0 6px; font-size: 17px; } .terms h3:first-child { margin-top: 0; }
+.terms h4 { margin: 16px 0 4px; font-size: 14px; }
+.terms p, .terms li { font-size: 14px; line-height: 1.65; margin: 4px 0; color: var(--ink); }
+.terms ol { margin: 4px 0; padding-left: 20px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(440px, calc(100vw - 32px)); background: #222; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; }
+.home-error { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #fbd9d9; color: #8a1c1c; font-size: 14px; }
+
+.sec { margin: 16px 0 6px; font-size: 15px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { padding: 12px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; min-width: 0; }
+.stat b { display: block; font-size: 22px; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--ink-soft); }
+.faq { display: grid; gap: 8px; max-width: 720px; }
+.faq details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 0 14px; }
+.faq summary { cursor: pointer; padding: 14px 0; font-weight: 700; font-size: 15px; list-style: none; min-height: 44px; display: flex; align-items: baseline; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::before { content: "▶"; flex: none; font-size: .75em; margin-right: 1em; transition: transform .2s ease; }
+.faq details[open] > summary::before { transform: rotate(90deg); }
+.faq details[open] summary { color: var(--accent); }
+.faq p { margin: 0 0 14px; font-size: 14px; line-height: 1.7; }
+
+/* 폰: 창은 아래에서 올라오는 시트 모양 */
+@media (max-width: 640px) {
+  .modal { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .modal.wide { width: 100%; }
+  .modal-actions .btn { flex: 1; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .photo { height: 150px; }
+}
+/* 태블릿: 목록을 두 칸으로 */
+@media (min-width: 700px) {
+  .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .list.one { grid-template-columns: minmax(0, 1fr); }
+}
+/* 노트북: 왼쪽 메뉴 + 넓은 본문 */
+@media (min-width: 960px) {
+  .home { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto 1fr; padding-bottom: 0; }
+  .home-top { grid-column: 1 / -1; padding-left: 24px; padding-right: 24px; }
+  .home-nav { flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; }
+  .home-nav button { text-align: left; padding: 12px 14px; font-size: 15px; border-radius: 10px; min-height: 48px; }
+  .home-nav button[aria-selected="true"] { box-shadow: none; background: var(--accent-soft); }
+  .home-body { width: 100%; max-width: none; margin: 0; padding: 12px 32px 40px; }
+  .faq { max-width: 960px; }
+  .list { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .toast { bottom: 24px; }
+}
+/* 큰 화면: 여백을 줄이고 카드를 더 많이 */
+@media (min-width: 1360px) {
+  .home { grid-template-columns: 250px minmax(0, 1fr); }
+  .home-body { padding: 16px 48px 48px; }
+  .list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+}
+
+/* 알림함 */
+.top-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bell { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; flex: none; }
+.bell:hover { border-color: var(--accent); color: var(--accent); }
+.bell .badge { position: absolute; top: -4px; right: -4px; margin: 0; }
+.noti-list { display: grid; gap: 8px; margin: 10px 0; max-height: min(60vh, 460px); overflow-y: auto; }
+.noti-item { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.noti-item.act, .noti-item.new { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.noti-text { margin: 0 0 6px; overflow-wrap: anywhere; }
+.noti-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; }
+.noti-row { display: flex; gap: 10px; align-items: flex-start; }
+.noti-row .noti-text { flex: 1; min-width: 0; }
+.noti-check { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--accent); }
+.noti-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+/* 채팅: 왼쪽 아래 둥근 버튼 → 채팅 화면 (컴퓨터·휴대폰 모두) */
+.side { display: contents; }
+.chat-fab { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 16px); z-index: 6; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(11, 58, 66, .35); transition: transform .15s ease, box-shadow .15s ease; }
+.chat-fab:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(11, 58, 66, .4); }
+.chat-fab:active { transform: scale(.96); }
+.chat-fab .badge { position: absolute; top: -4px; right: -4px; margin: 0; }
+.chat-pane { padding-top: 12px; max-width: 720px; }
+.cp-head { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 8px; }
+.cp-head h3 { margin: 0; font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-items { display: grid; gap: 8px; }
+.cp-item { display: grid; gap: 2px; text-align: left; width: 100%; min-width: 0; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.cp-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.cp-item.unread { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.cp-name { font-weight: 700; }
+.cp-title, .cp-last { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-pane .chat-list { height: min(56vh, 520px); }
+@media (min-width: 960px) {
+  .side { display: block; position: sticky; top: 64px; align-self: start; margin: 16px 0 0 16px; z-index: 3; }
+  .side .home-nav { position: static; margin: 0; }
+  .chat-fab { bottom: 24px; }
+}
+/* 로고 글씨 */
+.logo-name, .home-top .brand { font-family: "Nunito", var(--font-body); font-weight: 800; letter-spacing: .04em; }
+.home-top .brand { color: var(--accent); }
+/* 꾸밈: 첫 화면 배너, 종류 표시, 카드 그림자 */
+.hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 12px; padding: 22px 24px; border-radius: 18px; color: var(--hero-ink); background: linear-gradient(120deg, var(--hero-a), var(--hero-b)); }
+.hero .hero-text { min-width: 0; flex: 1 1 280px; }
+.home .hero h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; color: var(--hero-ink); text-wrap: balance; }
+.hero p { margin: 0; font-size: 14px; opacity: .88; }
+.hero-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.home .hero .btn { background: var(--hero-ink); color: var(--hero-a); border-color: transparent; font-weight: 700; }
+.home .hero .btn:hover { background: var(--accent-soft); }
+.home .sec-title { margin-top: 22px; }
+.home .card { box-shadow: 0 1px 2px rgba(11, 58, 66, .06), 0 4px 14px rgba(11, 58, 66, .05); }
+.ktag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+.ktag.want { background: var(--tag-want-bg); color: var(--tag-want); }
+.ktag.lend { background: var(--accent-soft); color: var(--accent); }
+.empty { padding: 28px 20px; text-align: left; border: 2px dashed color-mix(in srgb, var(--ink-soft) 55%, transparent); border-radius: 14px; background: var(--surface); }
+@media (min-width: 960px) { .hero { padding: 28px 32px; } .home .hero h2 { font-size: 26px; } }
+/* 큰 로고, 화면 전환 페이드 */
+.home-top .brand { font-size: 28px; }
+.home-top .brand small { font-size: 14px; }
+@media (min-width: 960px) { .home-top .brand { font-size: 34px; } .home-top .brand small { font-size: 15px; } }
+@keyframes bilim-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+[data-pane]:not([hidden]), [data-set-view]:not([hidden]) { animation: bilim-in .25s ease both; }
+.fade-out { opacity: 0; transition: opacity .1s ease; }
+.fade-in { animation: bilim-in .22s ease both; }
+@keyframes bilim-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.bell { animation: bilim-in .4s ease both; transition: border-color .2s, color .2s, background-color .2s; }
+.bell .badge:not([hidden]) { animation: bilim-pop .25s ease both; }
+dialog.modal[open] { animation: bilim-in .22s ease both; }
+dialog.modal[open]::backdrop { animation: bilim-fade .22s ease both; }
+@keyframes bilim-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bilim-toast { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+.toast:not([hidden]) { animation: bilim-toast .25s ease both; }
+.chat-fab:not([hidden]) { animation: bilim-pop .3s ease both; }
+.badge:not([hidden]) { animation: bilim-pop .25s ease both; }
+#pane-login:not([hidden]), #pane-signup:not([hidden]), #pane-reset:not([hidden]),
+#auth:not([hidden]), #done:not([hidden]), #config-warning:not([hidden]), #reset-done:not([hidden]), #resend:not([hidden]),
+.form-error:not([hidden]), .home-error:not([hidden]), .warn-line { animation: bilim-in .25s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .toast, .chat-fab, .badge, #pane-login, #pane-signup, #pane-reset, #auth, #done, #config-warning, #reset-done, #resend, .form-error, .home-error, .warn-line { animation: none !important; }
+  .bell, .bell .badge, dialog.modal[open], dialog.modal[open]::backdrop { animation: none; transition: none; }
+  [data-pane]:not([hidden]), [data-set-view]:not([hidden]), .fade-in { animation: none; }
+  .fade-out { transition: none; }
+}
+/* 메뉴 아이콘, 사진이 있는 글 카드 */
+.home-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.home-nav button .ico { width: 22px; height: 22px; flex: none; }
+.home-nav button .lbl { font-size: 12px; }
+.home-nav .badge { position: absolute; top: 4px; left: calc(50% + 6px); margin: 0; }
+@media (min-width: 960px) {
+  .home-nav button { flex-direction: row; justify-content: flex-start; gap: 12px; }
+  .home-nav button .lbl { font-size: 15px; }
+  .home-nav .badge { position: static; margin-left: auto; }
+}
+.card.has-photo { align-content: start; }
+.card-photo { position: relative; margin-top: 6px; aspect-ratio: 5 / 4; border-radius: 10px; overflow: hidden; background: var(--accent-soft); display: grid; place-items: center; color: var(--ink-soft); font-size: 13px; }
+.card-photo .thumb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card-photo .more { position: absolute; top: 8px; right: 8px; padding: 2px 9px; border-radius: 999px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12px; font-weight: 700; }
+.card-photo .none { display: grid; gap: 4px; justify-items: center; opacity: .8; }
+/* 카드 안의 사진은 항상 카드 맨 아래에 같은 크기로 */
+.card.has-photo { display: flex; flex-direction: column; }
+.card.has-photo .card-photo { margin-top: auto; width: 100%; }
+.card-photo { flex: none; }
+.card-photo .none { position: absolute; inset: 0; display: grid; place-items: center; }
+.cat-ico { display: block; width: 33%; aspect-ratio: 1; color: var(--accent); opacity: .85; }
+.cat-ico svg { display: block; width: 100%; height: 100%; }
+/* 내 글 · 내 제안 카드는 둘러보기 카드와 같은 모양 */
+.card.stacked { display: grid; align-content: start; }
+.card.stacked .card-photo { margin-top: 6px; }
+.card-photo.click { cursor: pointer; }
+.card .desc { min-height: 1.5em; }
+.photo-slot { display: block; min-width: 0; }
+/* 거래 전 채팅: 대화 안에서 거래 확정 */
+.deal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; margin: 6px 0 8px; border-radius: 12px; background: var(--accent-soft); animation: bilim-in .25s ease both; }
+.deal-bar[hidden] { display: none; }
+.deal-text { flex: 1 1 220px; margin: 0; font-size: 14px; min-width: 0; }
+.deal-bar .btn { flex: none; }
+.cp-name .badge { margin-left: 6px; animation: bilim-pop .25s ease both; }
+.talk-line { animation: bilim-in .25s ease both; }
+@media (prefers-reduced-motion: reduce) { .deal-bar, .cp-name .badge, .talk-line { animation: none !important; } }
+/* 랭킹 */
+#rank-me { margin: 12px 0 16px; }
+.rank-me-box { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 18px; border-radius: 14px; background: var(--accent-soft); max-width: 720px; }
+.rank-me-box strong { font-size: 24px; color: var(--accent); }
+.rank-ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 720px; }
+.rank-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); transition: border-color .2s ease; }
+.rank-row:hover { border-color: var(--accent); }
+.rank-row.me { border: 2px solid var(--accent); }
+.rank-no { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--bg); color: var(--ink-soft); }
+.rank-row.top1 .rank-no { background: #f6d36b; color: #5c4400; }
+.rank-row.top2 .rank-no { background: #d5dbe1; color: #39424b; }
+.rank-row.top3 .rank-no { background: #e8b48a; color: #5a2f10; }
+.rank-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-cnt { flex: none; font-weight: 700; color: var(--accent); }
+@keyframes rank-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rank-in { animation: rank-in .35s ease both; }
+@media (prefers-reduced-motion: reduce) { .rank-in { animation: none !important; } .rank-row { transition: none; } }
+/* 거래 장소 지도 */
+.modal.wide { width: min(920px, calc(100vw - 24px)); }
+.map-box { position: relative; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; line-height: 0; }
+.map-box.pick { cursor: crosshair; touch-action: manipulation; }
+.map-img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.map-pin { position: absolute; width: 26px; height: 34px; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.place-status { margin: 8px 0 0; font-weight: 700; color: var(--accent); }
+.place-box { display: grid; gap: 6px; margin-top: 8px; }
+.place-line { color: var(--accent); }
+.map-scroll { overflow-x: auto; border-radius: 12px; -webkit-overflow-scrolling: touch; }
+@media (max-width: 640px) { .map-box.pick { min-width: 760px; } }
+#pp-sel { margin-bottom: 8px; }
+.list-tools { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+/* 채팅 */
+.modal.chat { width: min(560px, calc(100vw - 24px)); }
+.chat-list { display: grid; align-content: start; gap: 8px; height: min(52vh, 460px); overflow-y: auto; padding: 10px; margin: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.chat-day { justify-self: center; margin: 4px 0; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink-soft); font-size: 12px; }
+.chat-empty { text-align: center; margin: auto; }
+.msg { display: grid; gap: 2px; max-width: 82%; min-width: 0; }
+.msg.me { justify-self: end; justify-items: end; }
+.msg.other { justify-self: start; justify-items: start; }
+.msg-name { font-size: 12px; color: var(--ink-soft); }
+.msg-time { font-size: 11px; color: var(--ink-soft); }
+.bubble { padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.msg.me .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.msg.other .bubble { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.chat-form textarea { resize: none; font: inherit; }
+.card-actions .badge { margin-left: 6px; }
+.home.revealing { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--bg); }
+</style>
+</head>
+<body><div class="notice form-error" id="config-warning" hidden style="max-width:980px;margin:0 auto 12px"><span>firebase-config.js에 Firebase 설정값을 입력해야 가입과 로그인이 동작합니다.</span></div>
+<main class="shell">
+  <section class="intro" aria-label="서비스 소개">
+    <div class="logo">
+      <svg width="28" height="30" viewBox="136 88 156 170" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g >
+    <path d="M190 108 a16 16 0 0 1 32 0"/>
+    <path d="M152 170 C152 128 176 108 206 108 C236 108 262 128 262 170 L264 232 Q264 247 249 247 L165 247 Q150 247 150 232 Z"/>
+    <path d="M158 150 Q206 138 258 150"/>
+    <rect x="174" y="186" width="68" height="44" rx="11"/>
+    <path d="M264 176 q14 0 14 14 v28 q0 14 -14 14"/>
+  </g></svg>
+      <span class="logo-name">BILIM</span><span class="logo-ko">빌림</span>
+    </div>
+    <svg class="art" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="가방을 건네고 받는 두 손">
+  <!-- 순환 화살표 -->
+  <path d="M100 120 Q190 22 290 98"/>
+  <path d="M280 70 L291 99 L261 96"/>
+  <path d="M300 280 Q210 378 110 302"/>
+  <path d="M120 330 L109 301 L139 304"/>
+  <!-- 가방 -->
+  <g transform="rotate(-9 205 175)">
+    <path d="M190 108 a16 16 0 0 1 32 0"/>
+    <path d="M152 170 C152 128 176 108 206 108 C236 108 262 128 262 170 L264 232 Q264 247 249 247 L165 247 Q150 247 150 232 Z"/>
+    <path d="M158 150 Q206 138 258 150"/>
+    <rect x="174" y="186" width="68" height="44" rx="11"/>
+    <path d="M264 176 q14 0 14 14 v28 q0 14 -14 14"/>
+  </g>
+  <!-- 주는 손 (왼쪽) -->
+  <rect x="34" y="212" width="38" height="70" rx="8" transform="rotate(-14 53 247)"/>
+  <path d="M78 232 C100 230 116 218 138 211 C154 206 172 212 172 226 C172 240 158 246 142 248 C122 252 104 258 86 268"/>
+  <path d="M132 226 C140 238 154 240 164 236"/>
+  <!-- 받는 손 (오른쪽) -->
+  <rect x="330" y="262" width="38" height="70" rx="8" transform="rotate(-14 349 297)"/>
+  <path d="M328 274 C306 278 296 290 276 292 C256 294 240 294 238 308 C236 322 252 328 270 328 C294 328 312 320 328 314"/>
+  <path d="M292 286 C288 270 278 258 268 262 C260 266 264 276 274 284"/>
+  <!-- 반짝임 -->
+  <path d="M288 150 L310 126"/>
+  <path d="M312 172 L340 160"/>
+</svg>
+    <div>
+      <h1>한 번 가입하면, 어디서든 이어서 쓰세요.</h1>
+      <p>학번 하나로 시작하고, 로그인하면 마지막에 보던 화면에서 다시 이어집니다.</p>
+    </div>
+    <ul>
+      <li>학번과 한동대 메일(@handong.ac.kr)로 1분 안에 가입</li>
+      <li>비밀번호는 8자 이상, 영문과 숫자 포함</li>
+      <li>언제든 로그아웃하고 다른 계정으로 전환</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <div id="auth">
+      <div class="tabs" role="tablist" aria-label="로그인 또는 회원가입">
+        <button class="tab" role="tab" id="tab-login" aria-controls="pane-login" aria-selected="true" type="button">로그인</button>
+        <button class="tab" role="tab" id="tab-signup" aria-controls="pane-signup" aria-selected="false" type="button" tabindex="-1">회원가입</button>
+      </div>
+
+      <div id="pane-login" role="tabpanel" aria-labelledby="tab-login">
+        <h2 class="title">다시 만나서 반가워요</h2>
+        <p class="sub">학번과 비밀번호를 입력하세요.</p>
+        <form id="login-form" novalidate>
+          <p class="notice form-error err" id="login-error" role="alert" hidden></p>
+          <button class="link" type="button" id="resend" hidden>인증 메일 다시 보내기</button>
+          <div class="field">
+            <label for="login-id">학번</label>
+            <input type="text" id="login-id" name="studentId" inputmode="numeric" maxlength="8" autocomplete="username" placeholder="22600XXX (8자리)" required>
+            <p class="err" id="login-id-err"></p>
+          </div>
+          <div class="field">
+            <label for="login-pw">비밀번호</label>
+            <div class="input-wrap">
+              <input type="password" id="login-pw" name="password" autocomplete="current-password" placeholder="비밀번호" required>
+              <button type="button" class="toggle-pw" data-target="login-pw" aria-label="비밀번호 표시">보기</button>
+            </div>
+            <p class="err" id="login-pw-err"></p>
+          </div>
+          <div class="row">
+            <label class="check" for="remember"><input type="checkbox" id="remember"> 로그인 상태 유지</label>
+            <button class="link" type="button" data-go="reset">비밀번호를 잊으셨나요?</button>
+          </div>
+          <button class="btn" type="submit" id="login-btn">로그인</button>
+        </form>
+        <p class="fine">계정이 없나요? <button class="link" type="button" data-go="signup">회원가입하기</button></p>
+      </div>
+
+      <div id="pane-reset" hidden>
+        <h2 class="title">비밀번호 찾기</h2>
+        <p class="sub">가입할 때 쓴 학번을 입력하면, 학교 이메일로 비밀번호 재설정 링크를 보내 드려요.</p>
+        <form id="reset-form" novalidate>
+          <p class="notice form-error err" id="reset-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="rs-id">학번</label>
+            <input type="text" id="rs-id" inputmode="numeric" maxlength="8" autocomplete="username" placeholder="22600XXX (8자리)" required>
+            <p class="err" id="rs-id-err"></p>
+          </div>
+          <button class="btn" type="submit" id="reset-btn">재설정 메일 보내기</button>
+          <p class="notice" id="reset-done" role="status" hidden>가입된 학번이라면 학교 이메일로 재설정 링크를 보냈어요. 메일함과 스팸함을 확인해 주세요. 링크에서 새 비밀번호를 정하면 그 비밀번호로 로그인할 수 있어요.</p>
+        </form>
+        <p class="fine"><button class="link" type="button" data-go="login">← 로그인으로 돌아가기</button></p>
+      </div>
+
+      <div id="pane-signup" role="tabpanel" aria-labelledby="tab-signup" hidden>
+        <h2 class="title">계정 만들기</h2>
+        <p class="sub">학번, 이름, 한동대 이메일, 비밀번호가 필요합니다.</p>
+        <form id="signup-form" novalidate>
+          <p class="notice form-error err" id="signup-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="su-id">학번 (로그인 아이디)</label>
+            <input type="text" id="su-id" name="studentId" inputmode="numeric" maxlength="8" autocomplete="username" placeholder="22600XXX (8자리)" required>
+            <p class="err" id="su-id-err"></p>
+          </div>
+          <div class="field">
+            <label for="su-name">이름</label>
+            <input type="text" id="su-name" name="name" autocomplete="name" placeholder="홍길동" required>
+            <p class="err" id="su-name-err"></p>
+          </div>
+          <div class="field">
+            <label for="su-email">한동대학교 이메일</label>
+            <input type="email" id="su-email" name="email" autocomplete="email" placeholder="아이디@handong.ac.kr" required>
+            <p class="meter-text">@handong.ac.kr 메일만 사용할 수 있고, 가입 후 이 주소로 인증 메일이 발송됩니다.</p>
+            <p class="err" id="su-email-err"></p>
+          </div>
+          <div class="field">
+            <label for="su-pw">비밀번호</label>
+            <div class="input-wrap">
+              <input type="password" id="su-pw" name="password" autocomplete="new-password" placeholder="8자 이상, 영문+숫자" required aria-describedby="meter-text">
+              <button type="button" class="toggle-pw" data-target="su-pw" aria-label="비밀번호 표시">보기</button>
+            </div>
+            <div class="meter" id="meter" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="meter-text" id="meter-text">비밀번호를 입력하면 강도가 표시됩니다.</p>
+            <p class="err" id="su-pw-err"></p>
+          </div>
+          <div class="field">
+            <label for="su-pw2">비밀번호 확인</label>
+            <div class="input-wrap">
+              <input type="password" id="su-pw2" name="password2" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력" required>
+              <button type="button" class="toggle-pw" data-target="su-pw2" aria-label="비밀번호 확인 표시">보기</button>
+            </div>
+            <p class="err" id="su-pw2-err"></p>
+          </div>
+          <div class="field">
+            <label class="check" for="su-terms"><input type="checkbox" id="su-terms"> <button class="link" type="button" id="open-terms">이용약관과 개인정보 처리방침</button>에 동의합니다. (필수)</label>
+            <p class="err" id="su-terms-err"></p>
+          </div>
+          <button class="btn" type="submit" id="signup-btn">가입하기</button>
+        </form>
+        <p class="fine">이미 계정이 있나요? <button class="link" type="button" data-go="login">로그인하기</button></p>
+      </div>
+    </div>
+
+    <div id="done" class="done" hidden>
+      <div class="mark" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h2 id="done-title">환영합니다</h2>
+      <p id="done-msg"></p>
+      <button class="btn ghost" type="button" id="logout-btn" style="max-width:240px">로그아웃</button>
+    </div>
+  </section>
+</main>
+<div id="home" class="home" hidden>
+  <header class="home-top"><button type="button" class="brand" id="brand-home" aria-label="BILIM 둘러보기로 가기">BILIM<small>빌려주세요</small></button><span class="top-right"><button type="button" class="bell" id="btn-noti" aria-label="알림함"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="badge" id="badge-noti" hidden>0</span></button><span class="who" id="home-user"></span></span></header>
+  <div class="side">
+  <nav class="home-nav" aria-label="메뉴">
+    <button type="button" data-home-tab="browse" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span class="lbl">둘러보기</span></button>
+    <button type="button" data-home-tab="mine" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span class="lbl">내 글</span><span class="badge" id="badge-mine" hidden>0</span></button>
+    <button type="button" data-home-tab="offers" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4L3 11l7 2.5L12.5 21z"/><path d="M10 13.5L21 4"/></svg><span class="lbl">내 제안</span><span class="badge" id="badge-offers" hidden>0</span></button>
+    <button type="button" data-home-tab="rank" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg><span class="lbl">랭킹</span></button>
+    <button type="button" data-home-tab="settings" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5l1.6 1.2-2 3.500-1.900-.7a7 7 0 0 1-1.600.9L15 21h-4l-.5-2.100a7 7 0 0 1-1.600-.9l-1.900.7-2-3.500 1.600-1.200a7 7 0 0 1 0-1.800L5 11.500l2-3.500 1.900.7a7 7 0 0 1 1.600-.9L11 5.700h4l.5 2.100a7 7 0 0 1 1.600.9l1.900-.7 2 3.500-1.600 1.200a7 7 0 0 1 0 1.800z" transform="translate(-1 -.2) scale(.97)"/></svg><span class="lbl">설정</span></button>
+  </nav>
+  </div>
+  <button type="button" class="chat-fab" id="chat-fab" aria-label="채팅" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.600 7.100L4 20.500l1.500-4.600A8 8 0 1 1 21 12z"/><path d="M8.500 11.500h7M8.500 14.500h4"/></svg><span class="badge" id="chat-fab-badge" hidden>0</span></button>
+  <div class="home-body">
+    <p class="home-error" id="home-error" role="alert" hidden></p>
+
+    <section data-pane="browse">
+      <div class="hero">
+        <div class="hero-text">
+          <h2>필요한 물건, 학우에게 빌려 보세요</h2>
+          <p>빌려주면 마일리지가 쌓이고, 빌려준 횟수로 랭킹에 올라가요.</p>
+        </div>
+        <div class="hero-btns">
+          <button type="button" class="btn" id="hero-want">빌려주세요 요청하기</button>
+          <button type="button" class="btn" id="hero-lend">빌려드려요 올리기</button>
+        </div>
+      </div>
+      <h2 class="sec-title">둘러보기</h2>
+      <p class="lead">학우들의 <b>빌려주세요</b> 요청과 <b>빌려드려요</b> 글이에요. 도울 수 있다면 제안하고, 필요한 물건이 있다면 빌려 보세요. 빌려주면 마일리지가 쌓여요.</p>
+      <div class="toolbar2">
+        <input id="home-search" type="search" placeholder="필요한 물건 검색" aria-label="필요한 물건 검색" autocomplete="off">
+        <select id="home-sort" aria-label="정렬"><option value="recent">최신순</option><option value="needed">필요한 날짜 빠른 순</option></select>
+      </div>
+      <div class="pills" id="browse-kinds" aria-label="글 종류"></div>
+      <div class="pills" id="browse-chips"></div>
+      <div class="list" id="browse-list"></div>
+    </section>
+
+    <section data-pane="mine" hidden>
+      <h2>내 글</h2>
+      <p class="lead">필요한 물건은 <b>빌려주세요</b>, 빌려줄 수 있는 물건은 <b>빌려드려요</b>로 올려요.</p>
+      <div class="card-actions"><button type="button" class="btn primary" id="btn-add-want">+ 빌려주세요 요청하기</button><button type="button" class="btn primary" id="btn-add-lend">+ 빌려드려요 올리기</button></div>
+      <div class="list" id="mine-list"></div>
+    </section>
+
+    <section data-pane="offers" hidden>
+      <h2>내 제안</h2>
+      <p class="lead">내가 “빌려드릴게요” 또는 “빌릴게요”라고 보낸 제안이에요.</p>
+      <div class="list" id="offers-list"></div>
+    </section>
+
+    <section data-pane="rank" hidden>
+      <h2>랭킹</h2>
+      <p class="muted">거래를 완료해 물건을 빌려준 횟수로 순위를 매겨요. 관리자가 지급한 점수는 세지 않고, 같은 횟수면 먼저 달성한 사람이 위에 보여요.</p>
+      <div id="rank-me"></div>
+      <div id="rank-list"></div>
+    </section>
+
+    <section data-pane="chat" hidden><div class="chat-pane" id="chat-pane"></div></section>
+
+    <section data-pane="settings" hidden>
+      <div data-set-view="menu">
+        <h2>설정</h2>
+        <div class="list one">
+          <button type="button" class="irow" data-set-go="info"><span class="row-main"><strong>내 정보</strong><span class="muted">정보 확인 · 비밀번호 변경 · 탈퇴</span></span><span class="chev" aria-hidden="true">›</span></button>
+          <div class="irow static theme-row">
+            <span class="row-main"><strong>화면 모드</strong><span class="muted" id="theme-hint">기기 설정을 따라요</span></span>
+            <div class="seg theme-seg" role="group" aria-label="화면 모드">
+              <button type="button" data-theme-set="system" aria-pressed="true">자동</button>
+              <button type="button" data-theme-set="light" aria-pressed="false">화이트</button>
+              <button type="button" data-theme-set="dark" aria-pressed="false">다크</button>
+            </div>
+          </div>
+          <button type="button" class="irow" data-set-go="help"><span class="row-main"><strong>사용 방법 · 자주 묻는 질문</strong><span class="muted">요청, 거래 완료, 마일리지 안내</span></span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="irow" data-set-go="terms"><span class="row-main"><strong>이용약관</strong><span class="muted">이용약관과 개인정보 처리방침</span></span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+
+      <div data-set-view="info" hidden>
+        <button type="button" class="link back" data-set-go="menu">← 설정</button>
+        <h2>내 정보</h2>
+        <h3 class="sec">내 활동</h3>
+        <div class="stats" id="pf-stats"></div>
+        <h3 class="sec">기본 정보</h3>
+        <dl class="info">
+          <div><dt>이름</dt><dd id="pf-name"></dd></div>
+          <div><dt>학번</dt><dd id="pf-sid"></dd></div>
+          <div><dt>이메일</dt><dd id="pf-email"></dd></div>
+        </dl>
+        <div class="btn-stack">
+          <button type="button" class="btn" id="btn-change-pw">비밀번호 변경</button>
+          <button type="button" class="btn" id="btn-logout">로그아웃</button>
+          <button type="button" class="btn" id="btn-delete-account">회원 탈퇴</button>
+        </div>
+      </div>
+
+      <div data-set-view="help" hidden>
+        <button type="button" class="link back" data-set-go="menu">← 설정</button>
+        <h2>사용 방법 · 자주 묻는 질문</h2>
+        <div class="faq">
+          <details open><summary>글은 어떻게 올리나요?</summary><p>글은 두 가지예요. 필요한 물건이 있으면 ‘내 글’ 탭에서 <b>+ 빌려주세요 요청하기</b>, 빌려줄 수 있는 물건이 있으면 <b>+ 빌려드려요 올리기</b>를 누르세요. 아래는 빌려주세요 요청 기준이에요.  <b>+ 빌려주세요 요청하기</b>를 누르세요. 필요한 물건, 종류, 언제 필요한지(필수), 언제까지 쓸지(선택), 설명과 사진(최대 3장)을 적고 올리면 돼요. 글쓰기 창에서 <b>지도에서 장소 고르기</b>를 누르면 캠퍼스 지도에 거래할 곳을 찍을 수 있고, 가까운 건물 이름이 글에 함께 나와요. 올린 글은 ‘둘러보기’에서 모든 학우에게 보여요. 빌려드려요 글은 날짜가 “언제부터, 언제까지 빌려줄 수 있는지”를 뜻해요.</p></details>
+          <details><summary>누가 빌려주겠다고 하면 어떻게 되나요?</summary><p>‘내 글’ 탭의 카드에 제안이 도착해요. 메뉴의 ‘내 글’에 빨간 숫자가 뜨니, 앱에 들어올 때 확인해 보세요. 마음에 드는 제안을 <b>수락</b>하면 글이 ‘진행 중’으로 바뀌고 다른 제안은 자동으로 거절돼요. 거래 전에 궁금한 점이 있으면 제안 옆의 <b>채팅</b>으로 먼저 이야기해 보고, 대화 화면 위쪽의 <b>거래 확정</b> 버튼으로 바로 확정할 수도 있어요. 알림은 이메일로 오지 않고 이 화면에서 확인해요.</p></details>
+          <details><summary>빌려주고 싶어요. 어떻게 하나요?</summary><p>‘둘러보기’에서 도울 수 있는 요청을 눌러 <b>빌려드릴게요</b>를 보내세요. 먼저 물어볼 게 있으면 <b>채팅하기</b>로 글쓴이와 거래 전에 대화할 수 있어요. 요청한 분이 수락하면 ‘내 제안’에서 ‘수락됨’으로 바뀌어요. 그다음 물건을 전달해 주세요. 미리 빌려줄 물건을 올려 두고 싶다면 ‘내 글’ 탭에서 <b>빌려드려요</b> 글을 올리면 돼요.</p></details>
+          <details><summary>‘거래 완료’는 누가 누르나요?</summary><p><b>물건을 빌린 사람</b>이 눌러요. 빌려주세요 요청은 요청한 사람이 ‘내 글’ 탭에서, 빌려드려요 글은 “빌릴게요”를 보낸 사람이 ‘내 제안’ 탭에서 <b>거래 완료</b>를 눌러 주세요. 그러면 빌려준 분에게 마일리지가 쌓여요.</p></details>
+          <details><summary>마일리지는 언제, 얼마나 쌓이나요?</summary><p>빌린 사람이 ‘거래 완료’를 누르면 빌려준 사람에게 거래 한 번당 <b>1점</b>이 쌓여요. 내 점수는 ‘설정 → 내 정보’에서, 빌려준 횟수 순위는 ‘랭킹’ 탭에서 볼 수 있어요.</p></details>
+          <details><summary>물건이 망가지거나 안 돌아오면요?</summary><p>BILIM은 요청과 제안을 이어 주는 서비스라서 거래 당사자가 아니에요. 분실·파손·반납 지연은 당사자끼리 해결하는 것이 원칙이에요. 처음에 날짜와 돌려줄 방법을 분명히 정해 두면 좋아요.</p></details>
+          <details><summary>안전하게 거래하려면요?</summary><p>학생회관이나 강의실 앞처럼 사람이 있는 곳에서 만나세요. 요청에 올리는 사진에는 얼굴, 연락처, 학생증이 나오지 않게 주의하세요. 사진은 모든 학우에게 보여요.</p></details>
+          <details><summary>비밀번호를 잊어버렸어요.</summary><p>로그인 화면에서 <b>비밀번호를 잊으셨나요?</b>를 누르고 학번을 입력하세요. 가입한 학교 이메일로 재설정 링크가 가요. 메일이 안 보이면 스팸함도 확인해 주세요. 로그인한 뒤에는 ‘설정 → 내 정보 → 비밀번호 변경’에서 바꿀 수도 있어요.</p></details>
+          <details><summary>올린 사진은 언제까지 보관되나요?</summary><p>거래가 완료되거나 글이 취소되면 그 글에 올린 사진은 자동으로 삭제돼요. 글쓴이가 앱을 열었을 때 정리되고, 글 제목과 설명 등 사진이 아닌 정보는 남아요.</p></details>
+          <details><summary>탈퇴하면 내 정보는 어떻게 되나요?</summary><p>‘설정 → 내 정보 → 회원 탈퇴’에서 탈퇴할 수 있어요. 올린 요청과 사진, 제안, 마일리지가 삭제되고 되돌릴 수 없어요. 단, 거래 상대가 있었던 거래의 채팅 내용은 상대방이 볼 수 있게 남고, 내 이름은 ‘탈퇴한 계정’으로 바뀌어요. 법적 분쟁에 대비해 학번·이름·이메일·가입일은 약 2주간 따로 보관한 뒤 삭제돼요.</p></details>
+        </div>
+      </div>
+
+      <div data-set-view="terms" hidden>
+        <button type="button" class="link back" data-set-go="menu">← 설정</button>
+        <h2>이용약관</h2>
+        <div class="terms" id="terms-view"></div>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+<template id="terms-tpl">
+<h3>이용약관</h3>
+<h4>제1조 (목적)</h4>
+<p>이 약관은 한동대학교 학생이 BILIM(빌림, 이하 “서비스”)에서 필요한 물건을 빌려 달라고 요청하고, 빌려줄 수 있는 학우가 도와주는 데 필요한 사항을 정합니다.</p>
+<h4>제2조 (가입과 계정)</h4>
+<ol>
+<li>서비스는 한동대학교 이메일(@handong.ac.kr)로 인증을 마친 학생만 이용할 수 있습니다.</li>
+<li>학번은 한 계정에만 쓸 수 있습니다. 다른 사람의 학번이나 이메일로 가입해서는 안 됩니다.</li>
+<li>비밀번호는 본인이 직접 관리하며, 다른 사람에게 알려 주어서는 안 됩니다.</li>
+</ol>
+<h4>제3조 (서비스의 성격)</h4>
+<ol>
+<li>서비스는 “빌려주세요” 요청, “빌려드려요” 글과 이에 대한 제안을 이어 주는 공간이며, 물건의 거래 당사자가 아닙니다.</li>
+<li>물건을 주고받는 일, 분실·파손·반납 지연 등으로 생기는 문제는 당사자끼리 해결하는 것을 원칙으로 합니다.</li>
+<li>서비스는 물건의 상태나 안전성, 이용자가 올린 내용의 정확성을 보증하지 않습니다.</li>
+</ol>
+<h4>제4조 (이용자의 지켜야 할 일)</h4>
+<ol>
+<li>법령이나 학교 규정에서 금지하는 물건, 다른 사람의 권리를 침해하는 물건을 요청해서는 안 됩니다.</li>
+<li>요청에 첨부하는 사진에 본인이나 다른 사람의 얼굴, 연락처, 학생증 등 개인정보가 드러나지 않도록 주의해야 합니다. 사진은 서비스를 이용하는 모든 학우에게 보입니다.</li>
+<li>허위 정보, 욕설·비방, 광고·홍보를 올려서는 안 됩니다.</li>
+<li>서비스의 운영을 방해하거나 다른 이용자의 정보를 부정하게 수집해서는 안 됩니다.</li>
+<li>위반한 경우 운영자는 해당 글을 삭제하거나 이용을 제한할 수 있습니다.</li>
+</ol>
+<h4>제5조 (마일리지)</h4>
+<ol>
+<li>물건을 빌린 이용자가 ‘거래 완료’를 누르면, 물건을 빌려준 이용자에게 마일리지 1점이 쌓입니다. 한 거래에는 한 번만 쌓입니다.</li>
+<li>가짜 요청, 여러 계정을 이용한 점수 쌓기 등 부정한 방법으로 얻은 마일리지는 취소할 수 있습니다.</li>
+<li>마일리지는 현금으로 바꿀 수 없고 다른 사람에게 넘길 수 없습니다. 탈퇴하면 남은 마일리지는 사라집니다.</li>
+</ol>
+<h4>제6조 (탈퇴)</h4>
+<p>이용자는 언제든지 ‘설정 → 내 정보 → 회원 탈퇴’에서 탈퇴할 수 있습니다. 탈퇴하면 계정과 올린 요청·사진, 제안, 마일리지 기록이 삭제되며 되돌릴 수 없습니다. 다만 거래 상대가 있었던 거래의 채팅 내용은 상대방의 대화 기록으로 남으며, 이때 이름은 ‘탈퇴한 계정’으로 바뀝니다. 또한 법적 분쟁에 대비해 학번·이름·이메일·가입일은 탈퇴일부터 약 2주간 따로 보관한 뒤 삭제합니다.</p>
+<h4>제7조 (약관의 변경)</h4>
+<p>약관을 바꿀 때에는 서비스 안에서 미리 알립니다.</p>
+
+<h3>개인정보 처리방침</h3>
+<h4>1. 모으는 정보</h4>
+<p>학번, 이름, 학교 이메일, 비밀번호(암호화되어 로그인 서비스에만 저장되며 운영자도 볼 수 없습니다), 이용자가 올린 요청(제목, 설명, 필요한 날짜, 거래 장소, 첨부 사진)과 제안(메시지 포함), 거래가 수락된 두 이용자 사이의 채팅 메시지, 마일리지 적립·쿠폰 교환 기록.</p>
+<h4>2. 쓰는 목적</h4>
+<p>학번 로그인과 본인 확인, 요청과 제안 전달, 마일리지 적립, 비밀번호 재설정 메일 발송, 부정 이용 방지.</p>
+<h4>3. 다른 이용자에게 보이는 정보</h4>
+<p>요청을 올리면 요청한 사람의 이름·학번과 요청 내용, 거래 장소(지도에 찍은 위치와 건물 이름), 첨부 사진이 모든 이용자에게 보입니다. 제안을 보내면 제안한 사람의 이름·학번과 메시지가 요청한 사람에게 보입니다. 노쇼, 물건 파손, 약속 어김 같은 문제가 생겼을 때 거래 상대를 확인할 수 있도록 이름 옆에 학번을 함께 보여 주며(채팅, 랭킹 포함), 이메일은 다른 이용자에게 보여 주지 않습니다.</p>
+<h4>3-1. 알아 두세요</h4>
+<p>로그인을 위해 학번과 연결된 이메일 정보가 로그인 전에도 서버에서 조회될 수 있는 구조입니다. 학번을 아는 사람이 해당 학번의 학교 이메일 주소를 알아낼 수 있다는 뜻입니다.</p>
+<h4>4. 보관과 삭제</h4>
+<p>탈퇴하면 계정, 올린 요청과 사진, 제안, 마일리지 기록을 바로 삭제합니다. 다만 거래 상대가 있었던 거래의 채팅 내용(보낸 사람 이름은 ‘탈퇴한 계정’으로 변경)과 그 거래 글의 제목·설명은 상대방이 대화를 볼 수 있도록 남습니다. 쿠폰 교환 신청 기록(이름, 학번, 이메일, 신청 내용)은 지급 확인을 위해 처리 후에도 보관할 수 있습니다. 다만 법적 분쟁에 대비해 학번, 이름, 학교 이메일, 가입일, 탈퇴일만 탈퇴일부터 약 2주간 별도로 보관하고(관리자만 열람), 기간이 지나면 삭제합니다. 정보는 Google Firebase 서비스에 저장됩니다.</p>
+<h4>5. 문의</h4>
+<p>서비스 운영자: jhkn0213@handong.ac.kr</p>
+</template>
+<dialog id="terms-dialog" class="modal wide" aria-label="이용약관">
+  <div class="terms" id="terms-dialog-body"></div>
+  <div class="modal-actions"><button type="button" class="btn primary" id="terms-dialog-close">닫기</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
